@@ -429,9 +429,63 @@
     // Áreas del menú principal. "servicios" = posiciones de CATALOGO que se despliegan en cada área.
     // El control de puestos de cada área vive en el Apps Script (Code.gs).
     const AREAS = [
-      { id: 'ADMINISTRATIVO', label: '🏢 ADMINISTRATIVO', servicios: [0, 1, 2, 3, 4, 5] },
-      { id: 'OPERATIVO',      label: '🧰 OPERATIVO',      servicios: [6, 7, 8, 9, 10, 11] }
+      { id: 'ADMINISTRATIVO', nombre: 'CATALOGO ADMINISTRATIVO', label: '🏢 CATALOGO ADMINISTRATIVO', servicios: [0, 1, 2, 3, 4, 5], ejemplos: 'DESCUENTO, BAJA, UNIFORMES' },
+      { id: 'OPERATIVO',      nombre: 'CATALOGO OPERATIVO',      label: '🧰 CATALOGO OPERATIVO',      servicios: [6, 7, 8, 9, 10, 11], ejemplos: 'VACACIONES, INCAPACIDAD, ACLARACIÓN DE PAGO' }
     ];
+
+    // Ligas de los 2 bloques nuevos  ←  PEGA AQUÍ LAS LIGAS DE TUS FORMATOS
+    const REGISTRO_RECEPCION_URL = 'https://recepcion-colaboradores.netlify.app';
+    const EVALUACION_INGRESO_URL = 'https://evaluacion-de-recepcion.netlify.app';
+
+    // Bloques que abren un formato directo (sin catálogo). "acceso" = área que se manda al Apps Script para validar el puesto:
+    //  - OPERATIVO  = cualquier usuario registrado (todos los puestos)
+    //  - EVALUACION = puestos de ADMINISTRATIVO + SUPERVISOR (esta área hay que darla de alta en Code_Catalogo.gs)
+    const BLOQUES_DIRECTOS = [
+      { clave: 'recepcion', label: '📥 REGISTRO DE RECEPCIÓN', nombre: 'REGISTRO DE RECEPCIÓN', acceso: 'OPERATIVO',
+        descripcion: 'Registra tu ingreso en tu primer día de labores.',
+        item: { label: '📥 Registro de recepción', url: REGISTRO_RECEPCION_URL, tips: [
+          'Captura los datos del colaborador que estás recibiendo.',
+          'Revisa que el registro esté completo antes de enviar.' ] } },
+      { clave: 'evaluacion', label: '📝 EVALUACIÓN DE INGRESO', nombre: 'EVALUACIÓN DE INGRESO', acceso: 'EVALUACION',
+        descripcion: 'Evalúa a un colaborador en su ingreso.',
+        item: { label: '📝 Evaluación de ingreso', url: EVALUACION_INGRESO_URL, tips: [
+          'Ubica al colaborador que vas a evaluar.',
+          'Responde la evaluación completa antes de enviar.' ] } }
+    ];
+
+    // Qué se puede hacer en cada formato (se muestra al entrar a cada módulo). La clave es la posición en CATALOGO.
+    const DESCRIPCION = {
+      0: 'Notifica un descuento a un colaborador, con motivo, monto y evidencia.',
+      1: 'Notifica el cambio de tienda, proyecto o puesto de un colaborador.',
+      2: 'Reporta una falta de conducta operativa de un colaborador.',
+      3: 'Registra la baja de un colaborador y lo que queda pendiente por recuperar.',
+      4: 'Reconoce a un candidato por algo concreto que hizo.',
+      5: 'Pide uniformes para uno o varios colaboradores de una tienda.',
+      6: 'Solicita tus vacaciones indicando las fechas del periodo.',
+      7: 'Pide cambiarte de sucursal o de proyecto.',
+      8: 'Solicita un servicio administrativo (por ejemplo, tu credencial).',
+      9: 'Reporta una incapacidad con sus fechas y su documento.',
+      10: 'Aclara una diferencia en tu pago de un periodo.',
+      11: 'Reporta un acontecimiento traumático severo.'
+    };
+
+    // Palabras clave con las que el bot reconoce lo que escribe la persona (sin acentos ni mayúsculas).
+    // La clave es la posición en CATALOGO; 'asesor' es el seguimiento de folio. Agrega las palabras que quieras.
+    const SINONIMOS = {
+      0: ['DESCUENTO', 'DESCUENTOS'],
+      1: ['CAMBIO', 'NOTIFICACION DE CAMBIO', 'CAMBIO DE TIENDA', 'CAMBIO DE PUESTO', 'TIENDA', 'PUESTO', 'PROYECTO'],
+      2: ['CONDUCTA', 'FALTA', 'FALTAS', 'ACTA', 'REPORTE DE CONDUCTA', 'INDISCIPLINA'],
+      3: ['BAJA', 'BAJAS', 'RENUNCIA', 'DESPIDO', 'DAR DE BAJA', 'TERMINACION'],
+      4: ['RECONOCIMIENTO', 'RECONOCER', 'FELICITAR', 'FELICITACION'],
+      5: ['UNIFORME', 'UNIFORMES', 'PLAYERA', 'PLAYERAS', 'ROPA DE TRABAJO'],
+      6: ['VACACION', 'VACACIONES', 'DESCANSO', 'DIAS DE DESCANSO'],
+      7: ['CAMBIO', 'SUCURSAL', 'CAMBIO DE SUCURSAL', 'CAMBIO DE PROYECTO', 'TRASLADO', 'CAMBIARME', 'PROYECTO'],
+      8: ['SERVICIOS ADMINISTRATIVOS', 'SERVICIO ADMINISTRATIVO', 'ADMINISTRATIVO', 'ADMINISTRATIVOS', 'SERVICIOS', 'CREDENCIAL', 'CREDENCIALES', 'GAFETE'],
+      9: ['INCAPACIDAD', 'INCAPACIDADES', 'ST7', 'ST-7', 'IMSS', 'ENFERMEDAD'],
+      10: ['ACLARACION', 'ACLARACIONES', 'ACLARACION DE PAGO', 'PAGO', 'PAGOS', 'NOMINA', 'RENTA'],
+      11: ['ACONTECIMIENTO', 'TRAUMATICO', 'TRAUMA', 'ATS', 'NOM035', 'NOM-035'],
+      asesor: ['ASESOR', 'ESTATUS', 'FOLIO', 'SEGUIMIENTO', 'SEGUIR MI SOLICITUD']
+    };
 
 /* ================== MODO CLARO / OSCURO ================== */
     const temaBtn = document.getElementById('temaBtn');
@@ -480,7 +534,8 @@
     const FRASES = {
       validando: ['Validando… ⏳', 'Un momento, reviso tu usuario… 🔎', 'Déjame buscarte en la base… 🕵️', 'Ya casi, estoy verificando… ✨'],
       folio: ['Consultando tu folio… ⏳', 'Buscando tu folio en el sistema… 🔍', 'Déjame revisar tu folio… 🧾', 'Un segundo, ya lo encuentro… ✨'],
-      area: ['Elige tu área 👇', '¿A qué área vamos? 👇', 'Dime tu área 👇'],
+      area: ['Elige una opción 👇', '¿A dónde vamos? 👇', 'Dime qué necesitas 👇'],
+      otra: ['¿Qué más quieres hacer? Escríbelo 👇', 'Escribe lo siguiente que necesites 👇', '¿Algo más en esta área? Escríbelo 👇'],
       formatos: a => ['Formatos del área ' + a + ' 👇', 'Esto es lo que hay en ' + a + ' 👇', '¿Qué necesitas en ' + a + '? 👇'],
       formato: ['Aquí tienes el formato 👇', '¡Listo! Aquí está tu formato 👇', 'Te lo dejo aquí 👇']
     };
@@ -847,10 +902,11 @@
     }
 
     // Pide el usuario (si aún no se tiene) y valida el puesto para el área. Devuelve { nombre } o null.
-    async function pedirAcceso(id, area, st) {
+    async function pedirAcceso(id, area, st, etiqueta) {
+      etiqueta = etiqueta || area;
       let dato = st.usuario;
       let intentos = 0;
-      if (!dato) await botSay('Para entrar necesito validar tu usuario y tu puesto 🔎 Escribe tu usuario BETA.', id);
+      if (!dato) await botSay('Para continuar necesito validar tu usuario y tu puesto 🔎 Escribe tu usuario BETA.', id);
       while (true) {
         if (!dato) {
           dato = await pedirTexto({
@@ -874,13 +930,13 @@
         if (res.estado === 'autorizado') {
           st.usuario = dato;
           const [sal, emo] = saludo();
-          await botSay('¡' + sal + ', ' + (primerNombre(res.nombre) || 'colaborador') + '! ' + emo + '\n✅ Tu puesto tiene acceso al área ' + area + '.', id);
+          await botSay('¡' + sal + ', ' + (primerNombre(res.nombre) || 'colaborador') + '! ' + emo + '\n✅ Tu puesto tiene acceso a ' + etiqueta + '.', id);
           return { nombre: res.nombre };
         }
         if (res.estado === 'restringido') {
           st.usuario = dato;
-          await botSay('🔒 Acceso restringido. Tu puesto no tiene permiso para el área ' + area + '.' +
-            (area === 'ADMINISTRATIVO' ? ' Si perteneces al área operativa, elige OPERATIVO.' : ''), id);
+          await botSay('🔒 Acceso restringido. Tu puesto no tiene permiso para ' + etiqueta + '.' +
+            (area === 'ADMINISTRATIVO' ? ' Si perteneces al área operativa, elige CATALOGO OPERATIVO.' : ''), id);
           return null;
         }
         if (res.estado === 'sin_verificar') {
@@ -1043,6 +1099,64 @@
       await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
     }
 
+    /* ================== ELEGIR LO QUE SE QUIERE HACER (ESCRIBIENDO) ================== */
+    const normalizar = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 \-]/g, ' ').replace(/\s+/g, ' ').trim();
+
+    // Devuelve las opciones que mejor coinciden con lo escrito (gana la palabra clave más larga; si empatan, devuelve varias).
+    // "permitidos" limita la búsqueda (por ejemplo, a los formatos del área actual).
+    function buscarSolicitud(texto, permitidos) {
+      const t = normalizar(texto);
+      if (!t) return [];
+      let mejor = 0, ganadoras = [];
+      Object.keys(SINONIMOS).forEach(k => {
+        const v = k === 'asesor' ? 'asesor' : Number(k);
+        if (permitidos && !permitidos.includes(v)) return;
+        let puntos = 0;
+        SINONIMOS[k].forEach(p => { const n = normalizar(p); if (n && t.includes(n)) puntos = Math.max(puntos, n.length); });
+        if (!puntos) return;
+        if (puntos > mejor) { mejor = puntos; ganadoras = [v]; } else if (puntos === mejor) ganadoras.push(v);
+      });
+      return ganadoras;
+    }
+
+    // Texto que describe qué se puede hacer en el módulo
+    function descripcionModulo(area) {
+      const lineas = area.servicios.map(i => '• ' + CATALOGO[i].label + ': ' + DESCRIPCION[i]);
+      return 'En el ' + area.nombre + ' encontrarás estas opciones:\n' + lineas.join('\n');
+    }
+
+    // Pide que escriban lo que quieren hacer. Devuelve un número (formato) o 'cambiar' (cambiar de área)
+    async function elegirSolicitud(id, area) {
+      const permitidos = area.servicios;
+      while (true) {
+        const txt = await pedirTexto({
+          placeholder: 'Escribe qué quieres hacer',
+          alterna: '↩ Volver al menú',
+          validar: v => (v.length >= 3 ? null : 'Escribe al menos 3 letras.')
+        }, id);
+        if (txt === null) return 'cambiar';
+        const c = buscarSolicitud(txt, permitidos);
+        if (c.length === 1) return c[0];
+        if (c.length > 1) {
+          await botSay('Encontré varias que coinciden con «' + txt + '». ¿Cuál de estas es? 👇', id);
+          const opc = c.map(v => ({ label: v === 'asesor' ? '🧑‍💼 ASESOR' : CATALOGO[v].label, value: v }));
+          opc.push({ label: '🔎 Ninguna, escribir otra', value: 'otra' });
+          const r = await opcionesUnica(opc, id);
+          if (r !== 'otra') return r;
+          await botSay('Va, escríbelo de nuevo 👇', id);
+          continue;
+        }
+        animo('apenado');
+        const otra = AREAS.find(a => a.id !== area.id);
+        const enOtra = buscarSolicitud(txt, otra.servicios);
+        if (enOtra.length) {
+          await botSay('Eso está en el ' + otra.nombre + ', no en el ' + area.nombre + ' 🤔 Toca “Volver al menú” y elige ese catálogo, o escribe otra cosa de este.', id);
+        } else {
+          await botSay('No identifiqué eso 🤔 Escribe una palabra clave de la lista, por ejemplo: ' + area.ejemplos + '.', id);
+        }
+      }
+    }
+
     /* ================== CHAT ================== */
     async function correrChat() {
       const id = ++flowId;
@@ -1052,35 +1166,82 @@
       try {
         const [salHora, emoHora] = saludo();
         const detalle = detalleDelDia();
-        await botSay('¡' + salHora + '! ' + emoHora + ' Soy BETABOT 👋' + (detalle ? '\n' + detalle : '') + '\nElige tu área para ver el catálogo de formatos y solicitudes:', id);
+        await botSay('¡' + salHora + '! ' + emoHora + ' Soy BETABOT 👋' + (detalle ? '\n' + detalle : '') + '\nEstas son las opciones que encontrarás en cada bloque:', id);
+        for (const a of AREAS) await botSay(descripcionModulo(a), id);
+        for (const b of BLOQUES_DIRECTOS) await botSay(b.label + '\n' + b.descripcion, id);
+        await botSay('🧑‍💼 ASESOR\nConsulta el estatus de tu solicitud con tu folio.', id);
+
+        // Valida usuario y puesto para un área (una sola vez por conversación). Devuelve true si tiene acceso.
+        const asegurarAcceso = async (areaId, etiqueta) => {
+          if (!st.accesos[areaId]) {
+            // OPERATIVO es para todos los puestos: quien ya se validó en cualquier bloque cumple.
+            // EVALUACION incluye los puestos de ADMINISTRATIVO: quien ya entró ahí cumple.
+            if (areaId === 'OPERATIVO') { const previo = Object.values(st.accesos)[0]; if (previo) st.accesos.OPERATIVO = previo; }
+            if (areaId === 'EVALUACION' && st.accesos.ADMINISTRATIVO) st.accesos.EVALUACION = st.accesos.ADMINISTRATIVO;
+          }
+          if (!st.accesos[areaId]) {
+            const ac = await pedirAcceso(id, areaId, st, etiqueta);
+            if (!ac) return false;
+            st.accesos[areaId] = ac;
+          }
+          return true;
+        };
+        const areaAsesor = AREAS.find(a => a.id === 'OPERATIVO'); // el ASESOR se valida con OPERATIVO (todos los puestos)
+
+        // Bloques que abren un formato directo: valida el acceso y muestra qué sigue
+        const flujoDirecto = async b => {
+          if (!(await asegurarAcceso(b.acceso, b.nombre))) return;
+          if (!b.item.url) {
+            await botSay('Este formato todavía no tiene su liga configurada 🛠️ Avisa al área de sistemas.', id);
+          } else {
+            const pasos = ['Abre el formato con el botón de aquí abajo 👇'].concat(b.item.tips, TIPS_GENERALES);
+            await botSay('📝 Esto es lo que sigue para «' + b.item.label + '»:\n' + pasos.map((t, n) => (n + 1) + '. ' + t).join('\n'), id);
+            bubbleAbrir(b.item);
+          }
+          await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
+        };
+
         let primera = true;
         while (true) {
-          if (!primera) await botSay(variar(FRASES.area), id);
+          await botSay(primera ? 'Elige una opción 👇' : variar(FRASES.area), id);
           primera = false;
-          const ai = await opcionesUnica(AREAS.map((a, i) => ({ label: a.label, value: i })), id);
+          const menu = AREAS.map((a, i) => ({ label: a.label, value: i }));
+          BLOQUES_DIRECTOS.forEach(b => menu.push({ label: b.label, value: b.clave }));
+          menu.push({ label: '🧑‍💼 ASESOR', value: 'asesor' });
+          const ai = await opcionesUnica(menu, id);
+
+          if (ai === 'asesor') { // estatus de una solicitud por folio
+            if (await asegurarAcceso('OPERATIVO', 'ASESOR')) await flujoAsesor(id, st, areaAsesor);
+            continue;
+          }
+          if (typeof ai === 'string') { // Registro de recepción / Evaluación de ingreso
+            await flujoDirecto(BLOQUES_DIRECTOS.find(b => b.clave === ai));
+            continue;
+          }
           const area = AREAS[ai];
 
-          // Quien ya entró a ADMINISTRATIVO también cumple para OPERATIVO (todos los puestos)
-          if (area.id === 'OPERATIVO' && !st.accesos.OPERATIVO && st.accesos.ADMINISTRATIVO) st.accesos.OPERATIVO = st.accesos.ADMINISTRATIVO;
-          if (!st.accesos[area.id]) {
-            const ac = await pedirAcceso(id, area.id, st);
-            if (!ac) continue;
-            st.accesos[area.id] = ac;
-          }
-
+          // Catálogo: la persona escribe cuál quiere realizar y hasta entonces se pide el usuario
+          let primeraPregunta = true;
           while (true) {
-            await botSay(variar(FRASES.formatos(area.id)), id);
-            const opc = area.servicios.map(i => ({ label: CATALOGO[i].label, value: i }));
-            opc.push({ label: '🧑‍💼 ASESOR', value: 'asesor' });
-            opc.push({ label: '↩ Cambiar de área', value: -1 });
-            const sel = await opcionesUnica(opc, id);
-            if (sel === -1) break;
-            if (sel === 'asesor') { await flujoAsesor(id, st, area); continue; }
+            if (primeraPregunta) await botSay('¿Cuál deseas realizar? Escríbelo (por ejemplo: ' + area.ejemplos + ') 👇', id);
+            else await botSay(variar(FRASES.otra), id);
+            primeraPregunta = false;
+            const sel = await elegirSolicitud(id, area);
+            if (sel === 'cambiar') break;
+            await botSay('Entendido: ' + CATALOGO[sel].label + ' ✅', id);
+
+            // Ahora sí se pide el usuario y se valida el puesto; sin acceso, regresa al menú principal
+            if (!(await asegurarAcceso(area.id, area.nombre))) break;
+
             const item = CATALOGO[sel];
-            await botSay(variar(FRASES.formato), id);
+            const pasos = ['Abre el formato con el botón de aquí abajo 👇'].concat(item.tips, TIPS_GENERALES);
+            await botSay('📝 Esto es lo que sigue para «' + item.label + '»:\n' + pasos.map((t, n) => (n + 1) + '. ' + t).join('\n'), id);
             bubbleAbrir(item);
-            await botSay('📝 Tips para llenarlo:\n' + TIPS_GENERALES.concat(item.tips).map(t => '• ' + t).join('\n'), id);
-            await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
+            const sig = await opcionesUnica([
+              { label: '↩ Hacer otra solicitud', value: 'menu', primary: true },
+              { label: '🔁 Volver al menú', value: 'area' }
+            ], id);
+            if (sig === 'area') break;
           }
         }
       } catch (err) {
