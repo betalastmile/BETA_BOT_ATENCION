@@ -352,7 +352,7 @@
        CONFIGURACIÓN  ←  EDITA SOLO ESTA SECCIÓN
        ============================================================ */
     // URL /exec del Apps Script "Code_Catalogo.gs" (valida usuario y puesto en la hoja USUARIOS).
-    const CATALOGO_URL = 'https://script.google.com/macros/s/AKfycbyU7oPokBLCYLR-JesFTmIi2N0uw8A11sikfyNuG36DXAITJYWnHaYTgPWGv2nKs2E/exec';
+    const CATALOGO_URL = 'https://script.google.com/macros/s/AKfycbyCLDyIfhF8uyqFwg6ljK0TCR8jezXLTfa-hkOJl-IQMu34U3ZwN9Bjwi3buGy-a_s/exec';
 
     // WhatsApp del asesor (solo dígitos, con lada de país: 52 + 10 dígitos). Si se deja vacío, WhatsApp deja elegir el contacto.
     const ASESOR_WHATSAPP = '';
@@ -423,13 +423,25 @@
       { label: '⚠️ Acontecimiento traumático',      url: 'https://acontecimiento-traumatico.netlify.app', tips: [
         'Captura tus datos y la fecha en que sucedió el acontecimiento.',
         'Describe los hechos de forma clara y concreta.',
-        'Revisa la información antes de enviar.' ] }
+        'Revisa la información antes de enviar.' ] },
+
+      // ---- Se muestra en el catálogo ADMINISTRATIVO (posición 12; va al final para no mover las demás) ----
+      { label: '🕓 Solicitud de pago extemporáneo', url: 'https://betalastmile.github.io/REGISTRO-EXTEMPORANEO/', tips: [
+        'Captura tus datos y los del colaborador al que corresponde el pago.',
+        'Indica con claridad el periodo y el motivo por el que el pago es extemporáneo.',
+        'Revisa que la información esté completa antes de enviar.' ] },
+
+      // ---- Se muestra en el catálogo ADMINISTRATIVO (posición 13; va al final para no mover las demás) ----
+      { label: '📌 Levantar vacantes', url: 'https://betalastmile.github.io/CONTROL_VACANTES_BETA/', tips: [
+        'Captura el puesto, la sucursal y la ciudad de la vacante.',
+        'Revisa que no exista ya una vacante abierta igual antes de levantarla.',
+        'Verifica que los datos estén completos antes de guardar.' ] }
     ];
 
     // Áreas del menú principal. "servicios" = posiciones de CATALOGO que se despliegan en cada área.
     // El control de puestos de cada área vive en el Apps Script (Code.gs).
     const AREAS = [
-      { id: 'ADMINISTRATIVO', nombre: 'CATALOGO ADMINISTRATIVO', label: '🏢 CATALOGO ADMINISTRATIVO', servicios: [0, 1, 2, 3, 4, 5], ejemplos: 'DESCUENTO, BAJA, UNIFORMES' },
+      { id: 'ADMINISTRATIVO', nombre: 'CATALOGO ADMINISTRATIVO', label: '🏢 CATALOGO ADMINISTRATIVO', servicios: [0, 1, 2, 3, 4, 5, 12, 13], ejemplos: 'DESCUENTO, BAJA, UNIFORMES, PAGO EXTEMPORÁNEO, VACANTES' },
       { id: 'OPERATIVO',      nombre: 'CATALOGO OPERATIVO',      label: '🧰 CATALOGO OPERATIVO',      servicios: [6, 7, 8, 9, 10, 11], ejemplos: 'VACACIONES, INCAPACIDAD, ACLARACIÓN DE PAGO' }
     ];
 
@@ -441,9 +453,9 @@
     //  - OPERATIVO  = cualquier usuario registrado (todos los puestos)
     //  - EVALUACION = puestos de ADMINISTRATIVO + SUPERVISOR (esta área hay que darla de alta en Code_Catalogo.gs)
     const BLOQUES_DIRECTOS = [
-      { clave: 'recepcion', label: '📥 REGISTRO DE RECEPCIÓN', nombre: 'REGISTRO DE RECEPCIÓN', acceso: 'OPERATIVO',
+      { clave: 'recepcion', label: '📥 REGISTRO DE PRIMER DÍA LABORADO', nombre: 'REGISTRO DE PRIMER DÍA LABORADO', acceso: 'OPERATIVO',
         descripcion: 'Registra tu ingreso en tu primer día de labores.',
-        item: { label: '📥 Registro de recepción', url: REGISTRO_RECEPCION_URL, tips: [
+        item: { label: '📥 Registro de primer día laborado', url: REGISTRO_RECEPCION_URL, tips: [
           'Captura los datos del colaborador que estás recibiendo.',
           'Revisa que el registro esté completo antes de enviar.' ] } },
       { clave: 'evaluacion', label: '📝 EVALUACIÓN DE INGRESO', nombre: 'EVALUACIÓN DE INGRESO', acceso: 'EVALUACION',
@@ -466,7 +478,9 @@
       8: 'Solicita un servicio administrativo (por ejemplo, tu credencial).',
       9: 'Reporta una incapacidad con sus fechas y su documento.',
       10: 'Aclara una diferencia en tu pago de un periodo.',
-      11: 'Reporta un acontecimiento traumático severo.'
+      11: 'Reporta un acontecimiento traumático severo.',
+      12: 'Solicita un pago extemporáneo indicando el periodo y el motivo.',
+      13: 'Levanta una vacante indicando el puesto, la sucursal y la ciudad.'
     };
 
     // Palabras clave con las que el bot reconoce lo que escribe la persona (sin acentos ni mayúsculas).
@@ -484,6 +498,8 @@
       9: ['INCAPACIDAD', 'INCAPACIDADES', 'ST7', 'ST-7', 'IMSS', 'ENFERMEDAD'],
       10: ['ACLARACION', 'ACLARACIONES', 'ACLARACION DE PAGO', 'PAGO', 'PAGOS', 'NOMINA', 'RENTA'],
       11: ['ACONTECIMIENTO', 'TRAUMATICO', 'TRAUMA', 'ATS', 'NOM035', 'NOM-035'],
+      12: ['EXTEMPORANEO', 'PAGO EXTEMPORANEO', 'SOLICITUD DE PAGO', 'REGISTRO EXTEMPORANEO'],
+      13: ['VACANTE', 'VACANTES', 'LEVANTAR VACANTE', 'LEVANTAR VACANTES', 'CONTROL DE VACANTES'],
       asesor: ['ASESOR', 'ESTATUS', 'FOLIO', 'SEGUIMIENTO', 'SEGUIR MI SOLICITUD']
     };
 
@@ -535,7 +551,7 @@
       validando: ['Validando… ⏳', 'Un momento, reviso tu usuario… 🔎', 'Déjame buscarte en la base… 🕵️', 'Ya casi, estoy verificando… ✨'],
       folio: ['Consultando tu folio… ⏳', 'Buscando tu folio en el sistema… 🔍', 'Déjame revisar tu folio… 🧾', 'Un segundo, ya lo encuentro… ✨'],
       area: ['Elige una opción 👇', '¿A dónde vamos? 👇', 'Dime qué necesitas 👇'],
-      otra: ['¿Qué más quieres hacer? Escríbelo 👇', 'Escribe lo siguiente que necesites 👇', '¿Algo más en esta área? Escríbelo 👇'],
+      otra: ['¿Qué más quieres hacer? Elige una opción 👇', 'Elige lo siguiente que necesites 👇', '¿Algo más en esta área? Elige una opción 👇'],
       formatos: a => ['Formatos del área ' + a + ' 👇', 'Esto es lo que hay en ' + a + ' 👇', '¿Qué necesitas en ' + a + '? 👇'],
       formato: ['Aquí tienes el formato 👇', '¡Listo! Aquí está tu formato 👇', 'Te lo dejo aquí 👇']
     };
@@ -728,7 +744,7 @@
 
     // Inactividad: si la persona no escribe nada en 15 s, el bot pregunta si sigue ahí;
     // si tampoco responde en otros 15 s, cierra el chat (se puede volver con "Reiniciar").
-    const INACTIVIDAD_MS = 15000;
+    const INACTIVIDAD_MS = 60000;
     function vigilarInactividad(id, wrap, input) {
       let t = null, aviso = null, activo = true;
       const quitarAviso = () => { if (aviso) { (aviso.closest('.fila') || aviso).remove(); aviso = null; } };
@@ -797,7 +813,7 @@
           if (m) { err.textContent = m; input.focus(); return; }
           parar();
           wrap.remove();
-          addBubble('user', v);
+          addBubble('user', o.resumen ? o.resumen(v) : v);
           resolve(v);
         };
         ok.addEventListener('click', enviar);
@@ -1125,36 +1141,843 @@
       return 'En el ' + area.nombre + ' encontrarás estas opciones:\n' + lineas.join('\n');
     }
 
-    // Pide que escriban lo que quieren hacer. Devuelve un número (formato) o 'cambiar' (cambiar de área)
+    // Muestra los módulos del área como botones. Devuelve un número (formato) o 'cambiar' (volver al menú)
     async function elegirSolicitud(id, area) {
-      const permitidos = area.servicios;
+      const opc = area.servicios.map(i => ({ label: CATALOGO[i].label, value: i }));
+      opc.push({ label: '↩ Volver al menú', value: 'cambiar' });
+      return await opcionesUnica(opc, id);
+    }
+
+    /* ================== PROGRAMA REFERIDOS ================== */
+    const REFERIDOS_URL = 'https://supportb.github.io/referidos/';
+
+    async function flujoReferidos(id) {
+      await botSay('🤝 PROGRAMA REFERIDOS\nAquí podrás referir a una persona para que se integre al equipo BETA. Ten a la mano y pídele los siguientes documentos 👇', id);
+      await botSay('✅ Obligatorios\n• INE vigente (frente y reverso)\n• Comprobante de domicilio (no mayor a 3 meses)\n• Estado de cuenta bancario con nombre, número de cuenta, CLABE interbancaria y fecha visibles (no mayor a 3 meses)', id);
+      await botSay('📎 Opcionales (si aplica)\n• Licencia de conducir vigente (puesto OPERADOR)\n• Tarjeta de circulación vigente (puesto OPERADOR)\n• Constancia de situación fiscal (no mayor a 3 meses)\n• NSS: documento emitido en la página oficial del IMSS', id);
+      await botSay('📝 También necesitarás su nombre completo, teléfono, el puesto que le ofreces y la sucursal donde se le contemplará. Al terminar, guarda tu folio.', id);
+      bubbleAbrir({ label: '🤝 Formulario de Referidos', url: REFERIDOS_URL });
+      await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
+    }
+
+    /* ================== REGULARIZACIÓN (mismo formulario de Referidos, opción "regularizar") ================== */
+    // Abre la misma liga de Referidos con el parámetro que le indica al formulario que entre en la opción de regularizar.
+    const REGULARIZACION_URL = REFERIDOS_URL + (REFERIDOS_URL.includes('?') ? '&' : '?') + 'opcion=regularizar';
+
+    async function flujoRegularizacion(id) {
+      await botSay('🔄 REGULARIZACIÓN\nAquí podrás regularizar a una persona que ya está laborando. Al abrir el formulario se te mostrará directamente la opción de regularizar 👇', id);
+      bubbleAbrir({ label: '🔄 Formulario de Regularización', url: REGULARIZACION_URL });
+      await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
+    }
+
+    /* ================== SOPORTE APP BETA (lógica tomada de soporte.html; acceso libre) ================== */
+    const SOPORTE_URL = 'https://script.google.com/macros/s/AKfycbzYwEizUhbk34uWiK1XBkA9n-mrmBjCUvY5cqj3FUmuFA8b9Z1SbukuXxCucVDEJdw/exec';
+
+    // Guardia de Soporte: cada persona cubre una semana (lunes a domingo, hora de Ciudad de México).
+    // 1) Primero se revisan las EXCEPCIONES (rangos de fechas, ambos días incluidos). "desde: null" = desde siempre.
+    // 2) Si hoy no cae en ninguna excepción, se sigue el ciclo normal: una semana cada quien, en el orden de "ciclo".
+    //    "inicioCiclo" es el lunes en que le toca a la primera persona de "ciclo" (adan).
+    const SOPORTE_ROTACION = {
+      personas: {                       // nombre → número de WhatsApp (formato +52 y 10 dígitos)
+        adan:   '+525634434441',
+        andres: '+525630283027',
+        oscar:  '+525569638064',
+        paola:  '+525637267144',
+        ismael: '+525563530739'
+      },
+      ciclo: ['adan', 'andres', 'oscar', 'paola', 'ismael'],
+      inicioCiclo: '2026-12-28',        // lunes 28 de diciembre de 2026 → adan; después andres, oscar, paola, ismael, adan...
+      excepciones: [
+        { desde: null,         hasta: '2026-12-20', quien: 'paola' },   // paola hasta el 20 de diciembre
+        { desde: '2026-12-21', hasta: '2027-01-03', quien: 'adan' }     // adan cubre a ismael (vacaciones) y luego hace su semana
+      ]
+      // Con el ciclo normal quedan: 04-10 ene andres · 11-17 ene oscar · 18-24 ene paola · 25-31 ene ismael · 01-07 feb adan ...
+    };
+
+    // Devuelve { nombre, numero } de quien está de guardia en la fecha dada (hoy por omisión)
+    function guardiaSoporte(fecha) {
+      const R = SOPORTE_ROTACION;
+      // Fecha de hoy en Ciudad de México (AAAA-MM-DD)
+      const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' })
+        .format(fecha || new Date());
+      const exc = R.excepciones.find(e => (!e.desde || hoy >= e.desde) && (!e.hasta || hoy <= e.hasta));
+      let quien;
+      if (exc) {
+        quien = exc.quien;
+      } else {
+        const dias = Math.floor((Date.parse(hoy + 'T00:00:00Z') - Date.parse(R.inicioCiclo + 'T00:00:00Z')) / 86400000);
+        const semana = Math.floor(dias / 7);
+        quien = R.ciclo[((semana % R.ciclo.length) + R.ciclo.length) % R.ciclo.length];
+      }
+      return { nombre: quien, numero: R.personas[quien] };
+    }
+
+    function numeroSoporteSemana(fecha) { return guardiaSoporte(fecha).numero; }
+
+    // Número de WhatsApp de cada área (formato +52 y 10 dígitos)
+    const CONTACTOS = {
+      SOPORTE: { nombre: 'Soporte técnico', get numero() { return numeroSoporteSemana(); } },
+      RH:      { nombre: 'Recursos Humanos', numero: '+525634745417' }
+    };
+
+    const APP_LINKS = {
+      android: { label: '🤖 Descargar para Android', url: 'https://play.google.com/store/apps/details?id=io.sup.beta' },
+      ios:     { label: '🍎 Descargar para iPhone',  url: 'https://apps.apple.com/mx/app/superbeta/id6746355287' },
+      web:     { label: '🌐 Abrir versión web',      url: 'https://webapp.beta-lm.com' }
+    };
+
+    const TEMAS = [
+      { id: 'instalar',   label: '📲 Quiero descargar la app BETA', area: 'SOPORTE', sinUsuario: true, inicio: 'inst_disp' },
+      { id: 'acceso',     label: '🔐 No puedo iniciar sesión',      area: 'SOPORTE', inicio: 'acc' },
+      { id: 'asistencia', label: '🕒 Asistencia errónea',           area: 'SOPORTE', inicio: 'asi' }
+    ];
+
+    const NODOS = {
+      /* ---------- Instalar ---------- */
+      inst_disp: { q: '¿En qué dispositivo quieres usar la app?', op: [
+        { label: '🤖 Android',      ir: 'sol_and_link' },
+        { label: '🍎 iPhone',       ir: 'sol_ios_link' }
+      ] },
+      // Al elegir el sistema se entrega el link de descarga; si algo falla, se pasa al diagnóstico.
+      sol_and_link: { sol: 'Toca el botón para ir a Google Play y descargar la app:', links: ['android'],
+        pregunta: '¿Pudiste descargarla e instalarla?', noLabel: '❌ Tuve un problema', siNoIr: 'inst_android' },
+      sol_ios_link: { sol: 'Toca el botón para ir a la App Store y descargar la app:', links: ['ios'],
+        pregunta: '¿Pudiste descargarla e instalarla?', noLabel: '❌ Tuve un problema', siNoIr: 'inst_ios' },
+      inst_android: { q: '¿Qué te pasa al instalarla en Android?', op: [
+        { label: 'No la encuentro o dice "no compatible"', ir: 'sol_and_compat' },
+        { label: 'Se descarga pero no se instala',         ir: 'sol_and_apk' },
+        { label: 'Se queda descargando / no tengo espacio', ir: 'sol_espacio' }
+      ] },
+      inst_ios: { q: '¿Qué te pasa al instalarla en iPhone?', op: [
+        { label: 'No la encuentro en la App Store',          ir: 'sol_ios_busca' },
+        { label: 'Me pide "confiar" en el desarrollador',    ir: 'sol_ios_confianza' },
+        { label: 'No termina de descargar',                  ir: 'sol_espacio' }
+      ] },
+      sol_web: { sol: 'Puedes usar la versión web desde el navegador (Chrome o Safari actualizados). Ábrela con el botón y, si quieres, agrégala a tu pantalla de inicio.', links: ['web'] },
+      sol_and_compat: { sol: 'Revisa que tu Android esté actualizado (Ajustes > Actualización del sistema) y que Google Play esté al día. Usa el enlace directo para descargar la app:', links: ['android', 'web'] },
+      sol_and_apk: { sol: 'Si descargaste la app como archivo (APK), Android pide un permiso: toca "Ajustes" en el aviso y activa "Permitir desde esta fuente". Después abre de nuevo el archivo descargado.', links: ['android'] },
+      sol_espacio: { sol: 'Libera espacio (borra fotos, videos o apps que no uses), conéctate a una red WiFi estable, reinicia el celular y vuelve a intentar la descarga:', links: ['android', 'ios'] },
+      sol_ios_busca: { sol: 'Abre este enlace directo desde tu iPhone. Si no abre, actualiza iOS en Ajustes > General > Actualización de software.', links: ['ios'] },
+      sol_ios_confianza: { sol: 'Ve a Ajustes > General > VPN y administración de dispositivos, elige el desarrollador de la app y toca "Confiar". Luego abre la app otra vez.', links: ['ios'] },
+
+      /* ---------- Acceso ---------- */
+      acc: { q: '¿Qué te aparece al intentar entrar?', op: [
+        { label: 'Usuario o contraseña incorrectos',                ir: 'acc_pass' },
+        { label: 'Dice que mi usuario no existe o está inactivo',   ir: 'sol_acc_inactivo' },
+        { label: 'Se queda cargando o error de conexión',           ir: 'sol_conexion' }
+      ] },
+      acc_pass: { q: '¿Ya intentaste entrar con tu contraseña inicial?', op: [
+        { label: 'Sí, y no funcionó', ir: 'sol_acc_reset_fallo' },
+        { label: 'Todavía no',        ir: 'sol_acc_reset' }
+      ] },
+      sol_acc_reset: {
+        solActivo: 'Tu usuario es el de Usuario BETA y tu contraseña inicial son los PRIMEROS 10 CARACTERES de tu CURP, en MAYÚSCULAS y sin espacios. Pruébala así y revisa que no haya espacios al inicio ni al final.',
+        sol: 'Revisa que tu usuario esté bien escrito y que no haya espacios al inicio ni al final. Si no recuerdas tu contraseña, Soporte puede ayudarte.'
+      },
+      sol_acc_reset_fallo: { sol: 'Entonces conviene revisar tu cuenta directamente. Te canalizo con Soporte para que lo validen.', directo: 'SOPORTE' },
+      sol_acc_inactivo: { sol: 'Aunque tu registro aparezca activo, el acceso puede estar bloqueado. Te canalizo con Soporte para revisarlo.', directo: 'SOPORTE' },
+      sol_conexion: { sol: 'Cambia entre WiFi y datos móviles, desactiva cualquier VPN, cierra la app por completo y ábrela de nuevo. Si solo falla en una red, prueba con datos móviles.' },
+
+      /* ---------- Asistencia errónea ---------- */
+      asi: { q: '¿Qué pasó con tu asistencia?', op: [
+        { label: 'Registré salida por error',         ir: 'sol_asi_salida' },
+        { label: 'No se registró mi asistencia',     ir: 'sol_asi_noreg' }
+      ] },
+      sol_asi_salida: { sol: 'Si registraste tu salida por error, fuera de tu hora de salida, ese registro NO se puede corregir. Recuerda que es muy importante confirmar la asistencia antes de registrarla.' },
+      sol_asi_noreg:  { sol: 'Regístrala en este momento, o si ya la registraste no te preocupes. Recuerda que es muy importante, una vez tomada la foto, confirmar y validar que haya quedado registrada. Los registros NO se pueden corregir ni cambiar.' }
+    };
+
+    const ESTATUS_TXT = {
+      activo: 'Activo',
+      inactivo: 'Inactivo (baja)',
+      no_encontrado: 'No encontrado en la base',
+      sin_verificar: 'No se pudo verificar'
+    };
+
+    async function consultarUsuario(dato) {
+      if (!SOPORTE_URL.startsWith('https://')) return { estado: 'sin_verificar' };
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const r = await fetch(SOPORTE_URL + '?accion=validar_usuario&dato=' + encodeURIComponent(dato), { signal: ctrl.signal });
+        const d = await r.json();
+        if (!d || d.ok === false) return { estado: 'sin_verificar' };
+        if (!d.encontrado) return { estado: 'no_encontrado' };
+        return { estado: d.activo ? 'activo' : 'inactivo', nombre: String(d.nombre || '').trim() };
+      } catch (err) {
+        console.error('No se pudo consultar la base de usuarios:', err);
+        return { estado: 'sin_verificar' };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Busca al colaborador por CURP. El Apps Script debe responder { ok, encontrado, activo, nombre, usuario }
+    async function consultarPorCurp(curp) {
+      if (!SOPORTE_URL.startsWith('https://')) return { estado: 'sin_verificar' };
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const r = await fetch(SOPORTE_URL + '?accion=validar_usuario&tipo=curp&dato=' + encodeURIComponent(curp), { signal: ctrl.signal });
+        const d = await r.json();
+        if (!d || d.ok === false) return { estado: 'sin_verificar' };
+        if (!d.encontrado) return { estado: 'no_encontrado' };
+        const usuario = String(d.usuario || d.id || d.id_colaborador || '').trim();
+        return { estado: d.activo ? 'activo' : 'inactivo', nombre: String(d.nombre || '').trim(), usuario };
+      } catch (err) {
+        console.error('No se pudo consultar por CURP:', err);
+        return { estado: 'sin_verificar' };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Busca al colaborador por nombre y apellidos (emp_nombre, apellido_paterno, apellido_materno).
+    // El Apps Script responde { ok, encontrado, activo, nombre, usuario } o { ok, encontrado, multiple } si hay homónimos.
+    async function consultarPorNombre(nombre, paterno, materno) {
+      if (!SOPORTE_URL.startsWith('https://')) return { estado: 'sin_verificar' };
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const q = '?accion=validar_usuario&tipo=nombre&nombre=' + encodeURIComponent(nombre) +
+          '&paterno=' + encodeURIComponent(paterno) + '&materno=' + encodeURIComponent(materno || '');
+        const r = await fetch(SOPORTE_URL + q, { signal: ctrl.signal });
+        const d = await r.json();
+        if (!d || d.ok === false) return { estado: 'sin_verificar' };
+        if (!d.encontrado) return { estado: 'no_encontrado' };
+        if (d.multiple) return { estado: 'multiple' };
+        const usuario = String(d.usuario || d.id || d.id_colaborador || '').trim();
+        return { estado: d.activo ? 'activo' : 'inactivo', nombre: String(d.nombre || '').trim(), usuario };
+      } catch (err) {
+        console.error('No se pudo consultar por nombre:', err);
+        return { estado: 'sin_verificar' };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // "No recuerdo mi usuario": pide la CURP y entrega usuario + contraseña inicial.
+    // Devuelve el resultado de identificación, o null si hay que volver a preguntar.
+    async function recuperarUsuario(id) {
+      await botSay('No hay problema 😊 ¿Cómo prefieres que te busque?', id);
+      const modo = await opcionesUnica([
+        { label: '🪪 Con mi CURP', value: 'curp', primary: true },
+        { label: '🙋 No sé mi CURP, usaré mi nombre', value: 'nombre' },
+        { label: '↩ Regresar', value: 'volver' }
+      ], id);
+      if (modo === 'volver') return null;
+      if (modo === 'nombre') return await recuperarPorNombre(id);
+
+      await botSay('Escribe tu CURP (18 caracteres) y te digo tu usuario y tu contraseña.', id);
+      const curp = await pedirTexto({
+        placeholder: 'Tu CURP',
+        limpiar: v => v.replace(/\s+/g, '').toUpperCase(),
+        validar: v => (/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z\d]\d$/.test(v) ? null : 'Revisa tu CURP: debe tener 18 caracteres.')
+      }, id);
+
+      await botSay('Buscándote en la base de usuarios… ⏳', id);
+      const res = await consultarPorCurp(curp);
+
+      if (res.estado === 'sin_verificar') {
+        await botSay('No pude consultar la base en este momento 😕 Intenta de nuevo en unos minutos o escribe tu usuario si lo recuerdas.', id);
+        return null;
+      }
+      if (res.estado === 'no_encontrado') {
+        await botSay('No encontré esa CURP en la base de usuarios 🤔 Revisa que esté bien escrita.', id);
+        return null;
+      }
+      if (res.estado === 'inactivo') {
+        await botSay('Encontré tu registro, pero aparece como inactivo (baja) 😕 Con un usuario inactivo no puedo darte el acceso a la app. Recursos Humanos puede revisar tu situación.', id);
+        res.dato = curp;
+        return res;
+      }
+      if (!res.usuario) {
+        await botSay('Te encontré, pero no pude obtener tu usuario automáticamente. Te canalizo con Recursos Humanos para que te lo confirmen.', id);
+        res.estado = 'no_encontrado';
+        res.dato = curp;
+        return res;
+      }
+
+      await botSay(`¡Te encontré${res.nombre ? ', ' + res.nombre : ''}! ✅`, id);
+      await botSay(`👤 Usuario BETA: ${res.usuario}\n🔑 Contraseña inicial: ${curp.slice(0, 10)}\n\nLa contraseña son los primeros 10 caracteres de tu CURP, en mayúsculas y sin espacios.`, id);
+      res.dato = res.usuario;
+      return res;
+    }
+
+    // "No sé mi CURP": la persona escribe su nombre y apellidos tal como aparecen en sus documentos.
+    // Devuelve el resultado de identificación, o null si hay que volver a preguntar.
+    async function recuperarPorNombre(id) {
+      const soloNombre = {
+        limpiar: v => v.replace(/\s+/g, ' '),
+        validar: v => (/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]{2,}$/.test(v) ? null : 'Escríbelo solo con letras, sin números ni símbolos.')
+      };
+      await botSay('Escribe tu nombre completo tal como aparece en tus documentos (sin abreviaturas). Primero tu nombre o nombres:', id);
+      const nombre = await pedirTexto({ ...soloNombre, placeholder: 'Nombre(s)', auto: 'given-name' }, id);
+
+      await botSay('Ahora tu apellido paterno:', id);
+      const paterno = await pedirTexto({ ...soloNombre, placeholder: 'Apellido paterno', auto: 'family-name' }, id);
+
+      await botSay('Y tu apellido materno:', id);
+      const conMaterno = await opcionesUnica([
+        { label: '✍️ Escribir mi apellido materno', value: 'si', primary: true },
+        { label: 'No tengo apellido materno', value: 'no' }
+      ], id);
+      let materno = '';
+      if (conMaterno === 'si') {
+        materno = await pedirTexto({ ...soloNombre, placeholder: 'Apellido materno', auto: 'off' }, id);
+      }
+
+      const completo = [nombre, paterno, materno].filter(Boolean).join(' ');
+      await botSay('Buscándote en la base de usuarios… ⏳', id);
+      const res = await consultarPorNombre(nombre, paterno, materno);
+      res.dato = completo;
+
+      if (res.estado === 'sin_verificar') {
+        await botSay('No pude consultar la base en este momento 😕 Intenta de nuevo en unos minutos.', id);
+        return null;
+      }
+      if (res.estado === 'no_encontrado') {
+        await botSay('No encontré ese nombre en la base de usuarios 🤔 Revisa que esté escrito igual que en tus documentos (con acentos y sin abreviaturas).', id);
+        return null;
+      }
+      if (res.estado === 'multiple') {
+        await botSay('Hay más de una persona con ese nombre y no quiero darte un usuario equivocado. Te canalizo con Recursos Humanos para que te lo confirmen.', id);
+        res.estado = 'no_encontrado';
+        return res;
+      }
+      if (res.estado === 'inactivo') {
+        await botSay('Encontré tu registro, pero aparece como inactivo (baja) 😕 Con un usuario inactivo no puedo darte el acceso a la app. Recursos Humanos puede revisar tu situación.', id);
+        return res;
+      }
+      if (!res.usuario) {
+        await botSay('Te encontré, pero no pude obtener tu usuario automáticamente. Te canalizo con Recursos Humanos para que te lo confirmen.', id);
+        res.estado = 'no_encontrado';
+        return res;
+      }
+
+      await botSay(`¡Te encontré${res.nombre ? ', ' + res.nombre : ''}! ✅`, id);
+      await botSay(`👤 Usuario BETA: ${res.usuario}\n\nTu contraseña inicial son los primeros 10 caracteres de tu CURP, en mayúsculas y sin espacios.`, id);
+      res.dato = res.usuario;
+      return res;
+    }
+
+    const contactoListo = c => /^\+?52\d{10}$/.test(String(c.numero || '').replace(/[\s-]/g, ''));
+
+    // Burbuja del bot con botones-enlace (descargas). Solo muestra los links que tengan URL.
+    function bubbleLinks(llaves) {
+      const validos = llaves.map(k => APP_LINKS[k]).filter(l => l && /^https?:\/\//.test(l.url));
+      if (!validos.length) return false;
+      const cont = document.createElement('div');
+      cont.className = 'links-bot';
+      validos.forEach(l => {
+        const a = document.createElement('a');
+        a.className = 'chip primary';
+        a.href = l.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = l.label;
+        cont.appendChild(a);
+      });
+      addBubble('bot', cont);
+      return true;
+    }
+
+    async function identificar(id) {
+      let intentos = 0;
       while (true) {
-        const txt = await pedirTexto({
-          placeholder: 'Escribe qué quieres hacer',
-          alterna: '↩ Volver al menú',
-          validar: v => (v.length >= 3 ? null : 'Escribe al menos 3 letras.')
-        }, id);
-        if (txt === null) return 'cambiar';
-        const c = buscarSolicitud(txt, permitidos);
-        if (c.length === 1) return c[0];
-        if (c.length > 1) {
-          await botSay('Encontré varias que coinciden con «' + txt + '». ¿Cuál de estas es? 👇', id);
-          const opc = c.map(v => ({ label: v === 'asesor' ? '🧑‍💼 ASESOR' : CATALOGO[v].label, value: v }));
-          opc.push({ label: '🔎 Ninguna, escribir otra', value: 'otra' });
-          const r = await opcionesUnica(opc, id);
-          if (r !== 'otra') return r;
-          await botSay('Va, escríbelo de nuevo 👇', id);
+        await botSay(intentos === 0
+          ? 'Para ayudarte mejor voy a buscarte en la base de usuarios 🔎 Escribe tu usuario (Usuario BETA).'
+          : 'Intentemos de nuevo. Escribe tu usuario (Usuario BETA).', id);
+        const modo = await opcionesUnica([
+          { label: '✍️ Escribir mi usuario', value: 'usuario', primary: true },
+          { label: '🔑 No recuerdo mi usuario', value: 'curp' }
+        ], id);
+        if (modo === 'curp') {
+          const rec = await recuperarUsuario(id);
+          if (rec) return rec;
+          intentos++;
           continue;
         }
-        animo('apenado');
-        const otra = AREAS.find(a => a.id !== area.id);
-        const enOtra = buscarSolicitud(txt, otra.servicios);
-        if (enOtra.length) {
-          await botSay('Eso está en el ' + otra.nombre + ', no en el ' + area.nombre + ' 🤔 Toca “Volver al menú” y elige ese catálogo, o escribe otra cosa de este.', id);
-        } else {
-          await botSay('No identifiqué eso 🤔 Escribe una palabra clave de la lista, por ejemplo: ' + area.ejemplos + '.', id);
+        const dato = await pedirTexto({
+          placeholder: 'Tu usuario (ID)',
+          limpiar: v => v.replace(/\s+/g, ''),
+          validar: v => (v.length >= 3 ? null : 'Escribe al menos 3 caracteres.')
+        }, id);
+
+        await botSay('Consultando la base de usuarios… ⏳', id);
+        const res = await consultarUsuario(dato);
+        res.dato = dato;
+
+        if (res.estado === 'sin_verificar') {
+          await botSay('No pude consultar la base en este momento, pero seguimos 💪 Te voy a pedir tu nombre al final.', id);
+          return res;
         }
+
+        if (res.estado === 'activo') {
+          const quien = res.nombre || 'colaborador';
+          await botSay(`¡Te encontré, ${quien}! ✅ Tu usuario está activo.`, id);
+          const ok = await opcionesUnica([
+            { label: '👍 Sí, soy yo', value: 'si', primary: true },
+            { label: '👎 No soy yo', value: 'no' }
+          ], id);
+          if (ok === 'si') return res;
+          intentos++;
+          continue;
+        }
+
+        if (res.estado === 'inactivo') {
+          await botSay('Encontré tu registro, pero aparece como inactivo (baja) 😕 Con un usuario inactivo no puedo darte el acceso a la app. Recursos Humanos puede revisar tu situación.', id);
+          return res;
+        }
+
+        // no_encontrado
+        intentos++;
+        await botSay('No encontré ese dato en la base de usuarios 🤔 ¿Qué quieres hacer?', id);
+        const opc = [];
+        if (intentos < 3) opc.push({ label: '🔁 Intentar con otro usuario', value: 'reintentar', primary: true });
+        opc.push({ label: '🔑 No recuerdo mi usuario', value: 'curp' });
+        opc.push({ label: '🗂️ Hablar con Recursos Humanos', value: 'rh' });
+        const sel = await opcionesUnica(opc, id);
+        if (sel === 'reintentar') continue;
+        if (sel === 'curp') {
+          const rec = await recuperarUsuario(id);
+          if (rec) return rec;
+          continue;
+        }
+        return { estado: 'no_encontrado', dato };
       }
+    }
+
+    async function recorrer(tema, usuario, id) {
+      const camino = [];
+      let clave = tema.inicio;
+      while (true) {
+        const nodo = NODOS[clave];
+
+        if (nodo.q) {
+          await botSay(nodo.q, id);
+          const opc = nodo.op.map((o, i) => ({ label: o.label, value: i }));
+          opc.push({ label: '↩ Cambiar de tema', value: -1 });
+          const sel = await opcionesUnica(opc, id);
+          if (sel === -1) return { accion: 'cambiar' };
+          camino.push({ q: nodo.q, r: nodo.op[sel].label });
+          clave = nodo.op[sel].ir;
+          continue;
+        }
+
+        // Solución
+        const textoSol = (nodo.solActivo && usuario.estado === 'activo') ? nodo.solActivo : nodo.sol;
+        await botSay(textoSol, id);
+        if (nodo.links && usuario.estado !== 'inactivo' && usuario.estado !== 'no_encontrado') {
+          bubbleLinks(nodo.links);
+        }
+        if (nodo.nota) await botSay(nodo.nota, id);
+        const solucion = textoSol;
+
+        if (nodo.directo) return { accion: 'escalar', area: nodo.directo, camino, solucion };
+
+        await botSay(nodo.pregunta || '¿Se resolvió tu problema?', id);
+        const r = await opcionesUnica([
+          { label: '✅ Sí, ya quedó', value: 'si', primary: true },
+          { label: nodo.noLabel || '❌ Sigo con el problema', value: 'no' },
+          { label: '↩ Elegir otro tema', value: 'tema' }
+        ], id);
+        if (r === 'si') return { accion: 'resuelto', camino, solucion };
+        if (r === 'tema') return { accion: 'cambiar' };
+        if (r === 'no' && nodo.siNoIr) {
+          // Tuvo problemas: se le hacen las preguntas de diagnóstico antes de canalizar
+          camino.push({ q: nodo.pregunta || '¿Se resolvió?', r: 'No' });
+          await botSay('Vamos a revisar qué pasó 🔧', id);
+          clave = nodo.siNoIr;
+          continue;
+        }
+        return { accion: 'escalar', area: nodo.escalaA || tema.area, camino, solucion, noResolvio: true };
+      }
+    }
+
+    let consulta = null;
+
+    const quitarEmoji = t => String(t || '').replace(/^\S+\s/, '');
+    const resumenCamino = camino => (camino || []).map(p => p.q + ' → ' + p.r).join(' | ');
+
+    function nuevoFolio() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      const azar = Math.random().toString(36).replace(/[^a-z0-9]/g, '').padEnd(4, '0').slice(0, 4).toUpperCase();
+      return 'SOP-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + azar;
+    }
+
+    function dispositivo() {
+      const ua = navigator.userAgent;
+      if (/Android/i.test(ua)) return 'Android';
+      if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'iPhone/iPad';
+      return 'Computadora';
+    }
+
+    // Nunca se guarda una CURP en el registro
+    const datoSeguro = v => (/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z\d]\d$/i.test(String(v || '').replace(/\s+/g, '')) ? '[CURP]' : String(v || ''));
+
+    function registrar(cambios) {
+      if (!consulta) return;
+      Object.assign(consulta, cambios || {});
+      if (!SOPORTE_URL.startsWith('https://')) return;
+      try {
+        fetch(SOPORTE_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          keepalive: true,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ accion: 'registrar_consulta' }, consulta))
+        }).catch(() => {});
+      } catch (err) { /* el registro nunca debe frenar el chat */ }
+    }
+
+    function iniciarConsulta(tema) {
+      consulta = { folio: nuevoFolio(), tema: quitarEmoji(tema.label), resultado: 'En proceso', dispositivo: dispositivo() };
+      registrar();
+    }
+
+    function registrarUsuario(u) {
+      registrar({
+        usuario: u.sinUsuario ? '' : datoSeguro(u.usuario || u.dato),
+        nombre: u.nombre || '',
+        estatus: u.sinUsuario ? 'Sin usuario (descarga de la app)' : (ESTATUS_TXT[u.estado] || '')
+      });
+    }
+
+    async function nombreSiFalta(usuario, id) {
+      if (usuario.nombre) return usuario.nombre;
+      await botSay('Antes de canalizarte, ¿cuál es tu nombre completo?', id);
+      usuario.nombre = await pedirTexto({
+        placeholder: 'Nombre completo',
+        auto: 'name',
+        validar: v => (v.length >= 5 ? null : 'Escribe tu nombre completo.')
+      }, id);
+      return usuario.nombre;
+    }
+
+    function armarMensaje(c, usuario, tema, caso) {
+      const lineas = [
+        `Hola ${c.nombre}, necesito ayuda con la app.`,
+        `👤 Nombre: ${usuario.nombre || 'No indicado'}`,
+        `🆔 Usuario: ${usuario.dato || 'No indicado'}`,
+        `✅ Estatus en la base: ${ESTATUS_TXT[usuario.estado] || 'No verificado'}`,
+        `📱 Tema: ${tema.label.replace(/^\S+\s/, '')}`
+      ];
+      if (caso.detalle) lineas.push(`📝 Detalle: ${caso.detalle}`);
+      if (caso.camino && caso.camino.length) {
+        lineas.push('🔎 Lo que ya revisé:');
+        caso.camino.forEach(p => lineas.push(`• ${p.q} → ${p.r}`));
+      }
+      if (caso.solucion) lineas.push(`🛠️ Solución sugerida: ${caso.solucion}`);
+      lineas.push(caso.noResolvio ? '⚠️ Resultado: sigo con el problema.' : '⚠️ Necesito que me atiendan directamente.');
+      return lineas.join('\n');
+    }
+
+    function armarMensaje(c, usuario, tema, caso) {
+      const lineas = [
+        `Hola ${c.nombre}, necesito ayuda con la app.`,
+        `👤 Nombre: ${usuario.nombre || 'No indicado'}`,
+        `🆔 Usuario: ${usuario.dato || 'No indicado'}`,
+        `✅ Estatus en la base: ${ESTATUS_TXT[usuario.estado] || 'No verificado'}`,
+        `📱 Tema: ${tema.label.replace(/^\S+\s/, '')}`
+      ];
+      if (caso.detalle) lineas.push(`📝 Detalle: ${caso.detalle}`);
+      if (caso.camino && caso.camino.length) {
+        lineas.push('🔎 Lo que ya revisé:');
+        caso.camino.forEach(p => lineas.push(`• ${p.q} → ${p.r}`));
+      }
+      if (caso.solucion) lineas.push(`🛠️ Solución sugerida: ${caso.solucion}`);
+      lineas.push(caso.noResolvio ? '⚠️ Resultado: sigo con el problema.' : '⚠️ Necesito que me atiendan directamente.');
+      return lineas.join('\n');
+    }
+
+    // Canaliza por WhatsApp: Soporte usa el número de la semana; RH, su número fijo
+    async function canalizar(area, usuario, tema, caso, id) {
+      const c = CONTACTOS[area];
+      registrar({ area: c.nombre, detalle: caso.detalle || '', camino: resumenCamino(caso.camino), solucion: caso.solucion || '', resultado: 'Canalización pendiente' });
+      await botSay('Te canalizo con ' + c.nombre + ' 🙌 Ellos pueden resolverlo directamente.', id);
+      await nombreSiFalta(usuario, id);
+      const numero = c.numero;
+      const mensaje = armarMensaje(c, usuario, tema, caso);
+      await botSay('Revisa tu solicitud antes de enviarla:\n\n' + mensaje, id);
+      const cont = document.createElement('div');
+      cont.className = 'links-bot';
+      const a = document.createElement('a');
+      a.className = 'chip primary';
+      a.href = 'https://wa.me/' + numero.replace(/\D/g, '') + '?text=' + encodeURIComponent(mensaje);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = '✅ Enviar a ' + c.nombre + ' por WhatsApp';
+      a.addEventListener('click', () => registrar({ nombre: usuario.nombre || '', resultado: 'Canalizado', whatsapp: numero }));
+      cont.appendChild(a);
+      addBubble('bot', cont);
+    }
+
+    /* ================== DIAGNÓSTICO DE ERROR DE LOGIN ================== */
+    // Lee el texto "DIAGNÓSTICO TÉCNICO - ERROR DE LOGIN" que genera la app (llega en mayúsculas y puede venir en una sola línea).
+    function leerDiagnosticoLogin(texto) {
+      const t = String(texto || '').toUpperCase().replace(/\s+/g, ' ');
+      const tomar = (re, g) => { const m = t.match(re); return m ? String(m[g || 1]).replace(/[━"]/g, '').trim() : ''; };
+      let http = tomar(/C[OÓ]DIGO HTTP:\s*(\d{3})/);
+      if (!http) http = tomar(/\b(?:STATUS|HTTP FAILURE RESPONSE[^\[]*?)\s*(\d{3})\b/);
+      return {
+        usuario: tomar(/USUARIO INTENTADO:\s*([A-Z0-9*_.\-@]+)/),
+        tipo: tomar(/TIPO (?:DE )?ERROR:\s*([A-Z_\-]+)/),
+        http,
+        respuesta: tomar(/RESPUESTA DEL SERVIDOR:\s*"?([^\[━]*)/),
+        conexion: tomar(/ESTADO DE CONEXI[OÓ]N:\s*([^\[━]*)/),
+        ms: Number(tomar(/TIEMPO DE RESPUESTA:\s*(\d+)\s*MS/)) || 0,
+        dispositivo: tomar(/INFORMACI[OÓ]N DEL DISPOSITIVO:\s*([^\[━]*)/),
+        version: tomar(/VERSI[OÓ]N DE LA APP:\s*(V?\.?\s?\d+(?:\.\d+)+)/).replace(/\s/g, '')
+      };
+    }
+
+    // Explica qué significa el error. "escalar" = conviene ir directo con Soporte.
+    function analizarErrorLogin(d) {
+      const resp = d.respuesta, tipo = d.tipo, h = d.http;
+      const sinRed = /SIN |NONE|OFFLINE|DESCONECT|NO (HAY )?CONEXI/.test(d.conexion);
+      if (h === '403' || h === '423' || /BLOQUE|DESHABILIT|INACTIV|SUSPEND/.test(resp)) {
+        return { cat: 'bloqueo', escalar: true, titulo: 'Cuenta bloqueada o sin permiso',
+          explicacion: 'El servidor sí recibió tu intento, pero rechazó el acceso porque tu cuenta aparece bloqueada, deshabilitada o sin permiso. Cambiar la contraseña por tu cuenta no lo resuelve.',
+          pasos: [] };
+      }
+      if (h === '404' || /NO EXISTE|NO ENCONTRAD/.test(resp)) {
+        return { cat: 'no_existe', escalar: true, titulo: 'El usuario no existe en el sistema',
+          explicacion: 'El servidor no encontró el usuario con el que intentaste entrar. Puede estar mal escrito o no estar dado de alta.',
+          pasos: [] };
+      }
+      if (h === '401' || /CREDENTIAL/.test(tipo) || /CONTRASE.A.*INCORRECT|INCORRECT.*CONTRASE/.test(resp)) {
+        const rapido = d.ms && d.ms < 3000 && !sinRed;
+        return { cat: 'credenciales', escalar: false, titulo: 'Usuario o contraseña incorrectos (error 401)',
+          explicacion: 'El servidor ' + (rapido ? 'respondió bien y rápido (' + d.ms + ' ms), así que NO es un problema de internet: ' : 'recibió tu intento, pero ') +
+            'los datos que escribiste no coinciden con los registrados, o la cuenta está bloqueada.',
+          pasos: [
+            'Escribe tu Usuario BETA (no tu nombre ni tu correo), sin espacios al inicio ni al final. El teclado a veces agrega un espacio solo.',
+            'Si nunca cambiaste tu contraseña, la inicial son los PRIMEROS 10 CARACTERES de tu CURP, en MAYÚSCULAS y sin espacios.',
+            'Revisa que el teclado no tenga activado el autocorrector o minúsculas, y cuida letras parecidas (O y 0, I y 1).',
+            'Cierra la app por completo, ábrela de nuevo y prueba una vez más.'
+          ] };
+      }
+      if (/^5\d\d$/.test(h)) {
+        return { cat: 'servidor', escalar: false, titulo: 'Falla del servidor (error ' + h + ')',
+          explicacion: 'El problema está del lado del sistema, no en tu usuario ni en tu contraseña. Normalmente se resuelve solo en unos minutos.',
+          pasos: ['Espera de 5 a 10 minutos.', 'Cierra la app por completo y vuelve a intentar.'] };
+      }
+      if (h === '408' || h === '504' || h === '429' || /TIMEOUT|TIME-OUT/.test(tipo) || d.ms > 8000) {
+        return { cat: 'lento', escalar: false, titulo: 'La conexión tardó demasiado en responder',
+          explicacion: 'La respuesta tardó' + (d.ms ? ' ' + d.ms + ' ms' : ' demasiado') + ', lo que indica una red lenta o saturada.',
+          pasos: ['Cambia entre WiFi y datos móviles.', 'Desactiva cualquier VPN.', 'Cierra la app por completo y vuelve a intentar.'] };
+      }
+      if (h === '0' || sinRed || /NETWORK|CONNECTION|UNKNOWN|OFFLINE/.test(tipo)) {
+        return { cat: 'conexion', escalar: false, titulo: 'La app no pudo conectarse al servidor',
+          explicacion: 'Tu intento no llegó al servidor, por eso el problema es la conexión y no tu contraseña.',
+          pasos: ['Revisa que tengas internet y cambia entre WiFi y datos móviles.', 'Desactiva cualquier VPN.', 'Cierra la app por completo y vuelve a intentar.'] };
+      }
+      return { cat: 'desconocido', escalar: true, titulo: 'Error no identificado' + (h ? ' (HTTP ' + h + ')' : ''),
+        explicacion: 'No pude identificar con claridad la causa con este diagnóstico, así que conviene que Soporte lo revise directamente.',
+        pasos: [] };
+    }
+
+    function resumenDiagnostico(d, an) {
+      const p = [];
+      if (d.http) p.push('HTTP ' + d.http);
+      if (d.tipo) p.push('tipo ' + d.tipo.toLowerCase());
+      if (d.respuesta) p.push('servidor: «' + d.respuesta + '»');
+      if (d.conexion) p.push('conexión: ' + d.conexion.toLowerCase());
+      if (d.ms) p.push(d.ms + ' ms');
+      if (d.usuario) p.push('usuario intentado ' + d.usuario);
+      if (d.dispositivo) p.push('equipo ' + d.dispositivo.toLowerCase());
+      if (d.version) p.push('versión de la app ' + d.version);
+      return 'Error de login → ' + (p.join(' | ') || 'sin datos legibles') + (an ? '. Análisis: ' + an.titulo : '');
+    }
+
+    // Pide el error que muestra la app. Devuelve { accion:'cambiar' } o { pegado, version, resumen, analisis }
+    async function diagnosticoLogin(id) {
+      await botSay('🔐 Para ayudarte mejor necesito el error que te marca la app.\nCuando falla el inicio de sesión aparece una pantalla de «Error de Login». Toca «Ver más», copia el diagnóstico técnico y pégalo aquí 👇', id);
+      const txt = await pedirTexto({
+        placeholder: 'Pega aquí el diagnóstico',
+        alterna: '🤷 No lo tengo',
+        resumen: () => '📋 Diagnóstico pegado',
+        validar: v => (v.length >= 15 && /DIAGN|HTTP|ERROR|CREDENCIAL|CREDENTIAL|USUARIO|C[OÓ]DIGO/.test(v)
+          ? null : 'Eso no parece el diagnóstico. Toca «Ver más» en el error, copia todo el texto y pégalo.')
+      }, id);
+
+      if (txt === null) { // no tiene el error: se pide la versión que tiene instalada
+        await botSay('Sin problema 👍 Entonces dime qué versión de la app tienes instalada. La ves abajo de la pantalla de inicio de sesión (por ejemplo V.6.0.0).', id);
+        const v = await pedirTexto({
+          placeholder: 'Versión (ej. V.6.0.0)',
+          alterna: '🤷 No la veo',
+          limpiar: x => x.replace(/\s+/g, ''),
+          validar: x => (/\d/.test(x) ? null : 'Escribe la versión con números, por ejemplo V.6.0.0.')
+        }, id);
+        let version = '';
+        if (v) version = /^V/.test(v) ? v : 'V.' + v.replace(/^\.+/, '');
+        return { pegado: false, version, resumen: version ? 'Versión de la app: ' + version : '' };
+      }
+
+      const d = leerDiagnosticoLogin(txt);
+      const an = analizarErrorLogin(d);
+      animo('pensando');
+      const datos = [
+        d.usuario ? '• Usuario intentado: ' + d.usuario : '',
+        d.http ? '• Código del error: HTTP ' + d.http + (d.tipo ? ' (' + d.tipo.toLowerCase() + ')' : '') : '',
+        d.respuesta ? '• Respuesta del servidor: «' + d.respuesta + '»' : '',
+        d.conexion ? '• Conexión: ' + d.conexion.toLowerCase() + (d.ms ? ', respondió en ' + d.ms + ' ms' : '') : '',
+        d.dispositivo ? '• Equipo: ' + d.dispositivo.toLowerCase() : '',
+        d.version ? '• Versión de la app: ' + d.version : ''
+      ].filter(Boolean);
+      await botSay('🔎 Esto encontré en tu diagnóstico:\n' + (datos.join('\n') || '• No pude leer los datos del texto.'), id);
+      animo(an.escalar ? 'apenado' : null);
+      await botSay('🧠 El error: ' + an.titulo + '\n' + an.explicacion, id);
+      if (an.pasos.length) await botSay('🛠️ Qué puedes hacer:\n' + an.pasos.map((x, n) => (n + 1) + '. ' + x).join('\n'), id);
+      return { pegado: true, version: d.version, analisis: an, resumen: resumenDiagnostico(d, an) };
+    }
+
+    async function flujoSoporte(id) {
+      let usuario = null; // se identifica una sola vez mientras esté en Soporte
+      await botSay('🛠️ SOPORTE APP BETA\nTe ayudo a resolver tus dudas con la app.', id);
+      while (true) {
+        await botSay('¿Con qué tema necesitas ayuda?', id);
+        const opc = TEMAS.map((t, i) => ({ label: t.label, value: i }));
+        opc.push({ label: '↩ Regresar al menú', value: -1 });
+        const sel = await opcionesUnica(opc, id);
+        if (sel === -1) return;
+        const tema = TEMAS[sel];
+        iniciarConsulta(tema);
+
+        // Inicio de sesión: primero se pide el error que muestra la app (o la versión si no lo tiene)
+        let dx = null;
+        if (tema.id === 'acceso') {
+          dx = await diagnosticoLogin(id);
+          if (dx.resumen) registrar({ detalle: dx.resumen });
+          if (dx.pegado) {
+            if (!dx.analisis.escalar) {
+              await botSay('¿Pudiste iniciar sesión?', id);
+              const r = await opcionesUnica([
+                { label: '✅ Sí, ya pude entrar', value: 'si', primary: true },
+                { label: '❌ Sigo con el problema', value: 'no' },
+                { label: '↩ Elegir otro tema', value: 'tema' }
+              ], id);
+              if (r === 'si') {
+                registrar({ resultado: 'Resuelto', solucion: dx.analisis.titulo });
+                await botSay('🎉 ¡Qué bueno que quedó resuelto!', id);
+                continue;
+              }
+              if (r === 'tema') { registrar({ resultado: 'Cambió de tema' }); continue; }
+            }
+            // No se resolvió o requiere revisión directa: se identifica y se canaliza con Soporte
+            if (dx.analisis.escalar) await botSay('Este caso conviene que lo revise Soporte directamente 🙌', id);
+            const uDx = usuario || (usuario = await identificar(id));
+            registrarUsuario(uDx);
+            if (uDx.estado === 'inactivo' || uDx.estado === 'no_encontrado') {
+              await canalizar('RH', uDx, tema, { camino: [], detalle: 'Mi usuario aparece como ' + (uDx.estado === 'inactivo' ? 'inactivo' : 'no encontrado') + ' en la base. ' + dx.resumen }, id);
+              usuario = null;
+              continue;
+            }
+            await canalizar('SOPORTE', uDx, tema, { camino: [], detalle: dx.resumen, solucion: dx.analisis.titulo, noResolvio: !dx.analisis.escalar }, id);
+            continue;
+          }
+        }
+
+        // La descarga de la app no pide usuario
+        let u = usuario;
+        if (!u) u = tema.sinUsuario ? { estado: 'sin_verificar', sinUsuario: true } : (usuario = await identificar(id));
+        registrarUsuario(u);
+
+        if (u.estado === 'inactivo' || u.estado === 'no_encontrado') {
+          await canalizar('RH', u, tema, { camino: [], detalle: 'Mi usuario aparece como ' + (u.estado === 'inactivo' ? 'inactivo' : 'no encontrado') + ' en la base.' }, id);
+          usuario = null;
+          continue;
+        }
+
+        const res = await recorrer(tema, u, id);
+        if (res.accion === 'cambiar') { registrar({ resultado: 'Cambió de tema' }); continue; }
+        if (res.accion === 'resuelto') {
+          registrar({ resultado: 'Resuelto', camino: resumenCamino(res.camino), solucion: res.solucion || '' });
+          await botSay('🎉 ¡Qué bueno que quedó resuelto!', id);
+          continue;
+        }
+        if (dx && dx.version) res.detalle = 'Versión de la app: ' + dx.version;
+        await canalizar(res.area, u, tema, res, id);
+      }
+    }
+
+    /* ================== FLOTILLA ================== */
+    const FLOTILLA_FORMATOS = [
+      { label: '🚚 Registro diario de unidad', url: 'https://registro-diario-unidad.netlify.app',
+        descripcion: 'Registra el estado de tu unidad al iniciar o cerrar el día.', tips: [
+          'Ten a la mano los datos de tu unidad.',
+          'Revisa que el registro esté completo antes de enviar.' ] },
+      { label: '🔑 Entrega y recepción de unidad', url: 'https://entrega-y-recepcion-de-unidades.netlify.app',
+        descripcion: 'Registra la entrega o recepción de una unidad con su checklist y fotos.', tips: [
+          'Revisa la unidad completa antes de recibirla o entregarla.',
+          'Toma las fotos que se te pidan y verifica que se vean bien.',
+          'Al terminar, guarda tu folio.' ] }
+    ];
+
+    async function flujoFlotilla(id) {
+      await botSay('🚛 FLOTILLA\n' + FLOTILLA_FORMATOS.map(f => '• ' + f.label + ': ' + f.descripcion).join('\n'), id);
+      while (true) {
+        await botSay('¿Cuál necesitas? 👇', id);
+        const opc = FLOTILLA_FORMATOS.map((f, i) => ({ label: f.label, value: i }));
+        opc.push({ label: '↩ Regresar al menú', value: -1 });
+        const sel = await opcionesUnica(opc, id);
+        if (sel === -1) return;
+        const f = FLOTILLA_FORMATOS[sel];
+        const pasos = ['Abre el formato con el botón de aquí abajo 👇'].concat(f.tips, TIPS_GENERALES);
+        await botSay('📝 Esto es lo que sigue para «' + f.label + '»:\n' + pasos.map((t, n) => (n + 1) + '. ' + t).join('\n'), id);
+        bubbleAbrir(f);
+        const sig = await opcionesUnica([
+          { label: '↩ Elegir otro formato', value: 'otro', primary: true },
+          { label: '🔁 Volver al menú', value: 'menu' }
+        ], id);
+        if (sig === 'menu') return;
+      }
+    }
+
+    /* ================== ASESORÍA SIN FOLIO (WhatsApp al soporte de guardia, sin validar acceso) ================== */
+    async function flujoAsesoria(id, st) {
+      const c = CONTACTOS.SOPORTE; // el número cambia cada semana según la guardia
+      await botSay('🙋 ASESORÍA\nTe canalizo con el equipo de guardia para que te orienten. No necesito validar tu usuario.', id);
+
+      const nombre = await pedirTexto({
+        placeholder: 'Tu nombre completo',
+        auto: 'name',
+        validar: v => (v.length >= 3 ? null : 'Escribe tu nombre (mínimo 3 letras).')
+      }, id);
+      await botSay('Cuéntame brevemente qué tema quieres revisar 👇', id);
+      const tema = await pedirTexto({
+        placeholder: 'Escribe el tema a revisar',
+        validar: v => (v.length >= 5 ? null : 'Describe el tema con al menos 5 letras.')
+      }, id);
+
+      const lineas = [
+        'Hola ' + c.nombre + ', necesito asesoría.',
+        '👤 Nombre: ' + nombre
+      ];
+      if (st && st.usuario) lineas.push('🆔 Usuario: ' + st.usuario);
+      lineas.push('📝 Tema a revisar: ' + tema);
+      lineas.push('ℹ️ No cuento con folio; es un tema distinto a una solicitud registrada.');
+      const mensaje = lineas.join('\n');
+
+      if (!contactoListo(c)) {
+        await botSay('Por ahora no hay un número de guardia configurado 🛠️ Avisa al área de sistemas.', id);
+        await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
+        return;
+      }
+      await botSay('Revisa tu mensaje antes de enviarlo:\n\n' + mensaje, id);
+      const cont = document.createElement('div');
+      cont.className = 'links-bot';
+      const a = document.createElement('a');
+      a.className = 'chip primary';
+      a.href = 'https://wa.me/' + c.numero.replace(/\D/g, '') + '?text=' + encodeURIComponent(mensaje);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = '✅ Enviar a ' + c.nombre + ' por WhatsApp';
+      cont.appendChild(a);
+      addBubble('bot', cont);
+      await opcionesUnica([{ label: '↩ Regresar al menú', value: 'menu', primary: true }], id);
     }
 
     /* ================== CHAT ================== */
@@ -1169,7 +1992,11 @@
         await botSay('¡' + salHora + '! ' + emoHora + ' Soy BETABOT 👋' + (detalle ? '\n' + detalle : '') + '\nEstas son las opciones que encontrarás en cada bloque:', id);
         for (const a of AREAS) await botSay(descripcionModulo(a), id);
         for (const b of BLOQUES_DIRECTOS) await botSay(b.label + '\n' + b.descripcion, id);
-        await botSay('🧑‍💼 ASESOR\nConsulta el estatus de tu solicitud con tu folio.', id);
+        await botSay('🤝 PROGRAMA REFERIDOS\nRefiere a una persona para que se integre al equipo BETA.', id);
+        await botSay('🔄 REGULARIZACIÓN\nRegulariza a una persona que ya está laborando.', id);
+        await botSay('🛠️ SOPORTE APP BETA\nResuelve tus dudas con la app: descarga, acceso y asistencia.', id);
+        await botSay('🚛 FLOTILLA\nRegistro diario de unidad y entrega y recepción de unidad.', id);
+        await botSay('🧑‍💼 ASESOR\nConsulta el estatus de tu solicitud con tu folio, o pide asesoría sobre otro tema si no tienes folio.', id);
 
         // Valida usuario y puesto para un área (una sola vez por conversación). Devuelve true si tiene acceso.
         const asegurarAcceso = async (areaId, etiqueta) => {
@@ -1207,11 +2034,30 @@
           primera = false;
           const menu = AREAS.map((a, i) => ({ label: a.label, value: i }));
           BLOQUES_DIRECTOS.forEach(b => menu.push({ label: b.label, value: b.clave }));
+          menu.push({ label: '🤝 PROGRAMA REFERIDOS', value: 'referidos' });
+          menu.push({ label: '🔄 REGULARIZACION', value: 'regularizacion' });
+          menu.push({ label: '🛠️ SOPORTE APP BETA', value: 'soporte' });
+          menu.push({ label: '🚛 FLOTILLA', value: 'flotilla' });
           menu.push({ label: '🧑‍💼 ASESOR', value: 'asesor' });
           const ai = await opcionesUnica(menu, id);
 
-          if (ai === 'asesor') { // estatus de una solicitud por folio
-            if (await asegurarAcceso('OPERATIVO', 'ASESOR')) await flujoAsesor(id, st, areaAsesor);
+          if (ai === 'referidos') { await flujoReferidos(id); continue; }
+          if (ai === 'regularizacion') { await flujoRegularizacion(id); continue; }
+          if (ai === 'soporte') { await flujoSoporte(id); continue; }
+          if (ai === 'flotilla') { await flujoFlotilla(id); continue; }
+
+          if (ai === 'asesor') {
+            await botSay('🧑‍💼 ASESOR\n¿Cuentas con el folio de tu solicitud?', id);
+            const op = await opcionesUnica([
+              { label: '🧾 Sí, quiero consultar mi folio', value: 'folio', primary: true },
+              { label: '🙋 No tengo folio, quiero revisar otro tema', value: 'otro' },
+              { label: '↩ Regresar al menú', value: 'menu' }
+            ], id);
+            if (op === 'folio') { // estatus de una solicitud por folio (pide validar usuario y puesto)
+              if (await asegurarAcceso('OPERATIVO', 'ASESOR')) await flujoAsesor(id, st, areaAsesor);
+            } else if (op === 'otro') { // asesoría sin folio: no valida acceso, va al soporte de guardia
+              await flujoAsesoria(id, st);
+            }
             continue;
           }
           if (typeof ai === 'string') { // Registro de recepción / Evaluación de ingreso
@@ -1223,7 +2069,7 @@
           // Catálogo: la persona escribe cuál quiere realizar y hasta entonces se pide el usuario
           let primeraPregunta = true;
           while (true) {
-            if (primeraPregunta) await botSay('¿Cuál deseas realizar? Escríbelo (por ejemplo: ' + area.ejemplos + ') 👇', id);
+            if (primeraPregunta) await botSay('¿Cuál deseas realizar? Elige una opción 👇', id);
             else await botSay(variar(FRASES.otra), id);
             primeraPregunta = false;
             const sel = await elegirSolicitud(id, area);
