@@ -441,8 +441,8 @@
     // Áreas del menú principal. "servicios" = posiciones de CATALOGO que se despliegan en cada área.
     // El control de puestos de cada área vive en el Apps Script (Code.gs).
     const AREAS = [
-      { id: 'ADMINISTRATIVO', nombre: 'CATALOGO ADMINISTRATIVO', label: '🏢 CATALOGO ADMINISTRATIVO', servicios: [0, 1, 2, 3, 4, 5, 12, 13], ejemplos: 'DESCUENTO, BAJA, UNIFORMES, PAGO EXTEMPORÁNEO, VACANTES' },
-      { id: 'OPERATIVO',      nombre: 'CATALOGO OPERATIVO',      label: '🧰 CATALOGO OPERATIVO',      servicios: [6, 7, 8, 9, 10, 11], ejemplos: 'VACACIONES, INCAPACIDAD, ACLARACIÓN DE PAGO' }
+      { id: 'ADMINISTRATIVO', nombre: 'GESTION DE MI EQUIPO', label: '🏢 GESTION DE MI EQUIPO', servicios: [0, 1, 2, 3, 4, 5, 12, 13], ejemplos: 'DESCUENTO, BAJA, UNIFORMES, PAGO EXTEMPORÁNEO, VACANTES' },
+      { id: 'OPERATIVO',      nombre: 'MI ESPACIO LABORAL',      label: '🧰 MI ESPACIO LABORAL',      servicios: [6, 7, 8, 9, 10, 11], ejemplos: 'VACACIONES, INCAPACIDAD, ACLARACIÓN DE PAGO' }
     ];
 
     // Ligas de los 2 bloques nuevos  ←  PEGA AQUÍ LAS LIGAS DE TUS FORMATOS
@@ -453,9 +453,9 @@
     //  - OPERATIVO  = cualquier usuario registrado (todos los puestos)
     //  - EVALUACION = puestos de ADMINISTRATIVO + SUPERVISOR (esta área hay que darla de alta en Code_Catalogo.gs)
     const BLOQUES_DIRECTOS = [
-      { clave: 'recepcion', label: '📥 REGISTRO DE PRIMER DÍA LABORADO', nombre: 'REGISTRO DE PRIMER DÍA LABORADO', acceso: 'OPERATIVO',
+      { clave: 'recepcion', label: '📥 REGISTRO DE MI INGRESO A BETA', nombre: 'REGISTRO DE MI INGRESO A BETA', acceso: 'OPERATIVO',
         descripcion: 'Registra tu ingreso en tu primer día de labores.',
-        item: { label: '📥 Registro de primer día laborado', url: REGISTRO_RECEPCION_URL, tips: [
+        item: { label: '📥 Registro de mi ingreso a Beta', url: REGISTRO_RECEPCION_URL, tips: [
           'Captura los datos del colaborador que estás recibiendo.',
           'Revisa que el registro esté completo antes de enviar.' ] } },
       { clave: 'evaluacion', label: '📝 EVALUACIÓN DE INGRESO', nombre: 'EVALUACIÓN DE INGRESO', acceso: 'EVALUACION',
@@ -952,7 +952,7 @@
         if (res.estado === 'restringido') {
           st.usuario = dato;
           await botSay('🔒 Acceso restringido. Tu puesto no tiene permiso para ' + etiqueta + '.' +
-            (area === 'ADMINISTRATIVO' ? ' Si perteneces al área operativa, elige CATALOGO OPERATIVO.' : ''), id);
+            (area === 'ADMINISTRATIVO' ? ' Si perteneces al área operativa, elige MI ESPACIO LABORAL.' : ''), id);
           return null;
         }
         if (res.estado === 'sin_verificar') {
@@ -1989,14 +1989,18 @@
       try {
         const [salHora, emoHora] = saludo();
         const detalle = detalleDelDia();
-        await botSay('¡' + salHora + '! ' + emoHora + ' Soy BETABOT 👋' + (detalle ? '\n' + detalle : '') + '\nEstas son las opciones que encontrarás en cada bloque:', id);
-        for (const a of AREAS) await botSay(descripcionModulo(a), id);
-        for (const b of BLOQUES_DIRECTOS) await botSay(b.label + '\n' + b.descripcion, id);
-        await botSay('🤝 PROGRAMA REFERIDOS\nRefiere a una persona para que se integre al equipo BETA.', id);
-        await botSay('🔄 REGULARIZACIÓN\nRegulariza a una persona que ya está laborando.', id);
-        await botSay('🛠️ SOPORTE APP BETA\nResuelve tus dudas con la app: descarga, acceso y asistencia.', id);
-        await botSay('🚛 FLOTILLA\nRegistro diario de unidad y entrega y recepción de unidad.', id);
-        await botSay('🧑‍💼 ASESOR\nConsulta el estatus de tu solicitud con tu folio, o pide asesoría sobre otro tema si no tienes folio.', id);
+        await botSay('¡' + salHora + '! ' + emoHora + ' Soy BETABOT 👋' + (detalle ? '\n' + detalle : '') + '\nEsto es lo que encontrarás en cada módulo:', id);
+        await botSay([
+          '🏢 GESTION DE MI EQUIPO: descuentos, cambios, bajas, uniformes, vacantes y más.',
+          '🧰 MI ESPACIO LABORAL: vacaciones, incapacidades, pagos y otros trámites.',
+          '📥 REGISTRO DE MI INGRESO: registra tu primer día.',
+          '📝 EVALUACIÓN DE INGRESO: evalúa a un nuevo colaborador.',
+          '🤝 REFERIDOS: recomienda a alguien.',
+          '🔄 REGULARIZACIÓN: para quien ya está laborando.',
+          '🛠️ SOPORTE APP BETA: ayuda con la app.',
+          '🚛 FLOTILLA: registro y entrega de unidades.',
+          '🧑‍💼 ASESOR: estatus de tu folio y asesoría.'
+        ].join('\n'), id);
 
         // Valida usuario y puesto para un área (una sola vez por conversación). Devuelve true si tiene acceso.
         const asegurarAcceso = async (areaId, etiqueta) => {
